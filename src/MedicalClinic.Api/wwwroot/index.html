@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>العيادة الطبية الذكية</title>
+  <meta name="theme-color" content="#120D0E">
+  <link rel="stylesheet" href="styles.css?v=202612081731">
+  <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="app.js?v=202612081731"></script>
+</head>
+<body>
+
+  <header class="nav" id="nav">
+    <a class="brand" href="#home" aria-label="العيادة الطبية الذكية">
+      <span class="brand-mark pulse"><i data-lucide="heart-pulse"></i></span>
+      <span class="brand-text">العيادة الطبية الذكية</span>
+    </a>
+
+    <nav class="nav-links" aria-label="التنقل الرئيسي">
+      <a href="#home">الرئيسية</a>
+      <a href="#triage">الفرز الذكي</a>
+      <a href="#doctors">الأطباء</a>
+      <a href="#dashboard" class="only-auth">لوحتي</a>
+    </nav>
+
+    <div class="nav-actions">
+      <span class="live-chip only-auth" id="liveChip" title="حالة الإشعارات اللحظية"><span class="dot"></span><span id="liveText">غير متصل</span></span>
+
+      <div class="bell-wrap only-auth">
+        <button class="icon-btn" id="bellBtn" type="button" aria-label="الإشعارات">
+          <i data-lucide="bell"></i>
+          <span class="bell-count" id="bellCount" hidden>0</span>
+        </button>
+        <div class="notif-panel" id="notifPanel" hidden>
+          <div class="notif-head">
+            <strong>الإشعارات</strong>
+            <div class="head-actions">
+              <button class="link-btn" id="readAllBtn" type="button">تعليم الكل كمقروء</button>
+              <button class="link-btn danger" id="clearAllBtn" type="button">🗑️ مسح الكل</button>
+            </div>
+          </div>
+          <div class="notif-list" id="notifList"></div>
+        </div>
+      </div>
+
+      <div class="user-chip only-auth" id="userChip">
+        <span class="avatar" id="userAvatar">م</span>
+        <span class="user-meta"><strong id="userName">-</strong><small id="userRole">-</small></span>
+      </div>
+
+      <button class="btn btn-ghost only-auth" id="logoutBtn" type="button"><i data-lucide="log-out"></i><span>خروج</span></button>
+      <button class="btn btn-gold only-guest" id="loginBtn" type="button"><i data-lucide="log-in"></i><span>تسجيل الدخول</span></button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <h1 class="sr">رعاية طبية متكاملة بمستوى يليق بك</h1>
+        <svg class="ecg sr" viewBox="0 0 420 120" aria-hidden="true">
+          <path d="M0 60 H70 L88 60 L104 18 L126 102 L144 60 H210 L228 60 L244 30 L262 88 L278 60 H420"/>
+        </svg>
+        <p class="lead sr">احجز موعدك مع نخبة من الأطباء، وتابع حالة حجزك وسجلك الطبي ووصفاتك في مكان واحد، وتلقَّ التنبيهات لحظة حدوثها.</p>
+        <div class="hero-cta sr">
+          <button class="btn btn-gold btn-lg" id="heroBook" type="button"><i data-lucide="calendar-check"></i><span>احجز موعدًا</span></button>
+          <a class="btn btn-ghost btn-lg" href="#doctors"><i data-lucide="stethoscope"></i><span>تعرّف على أطبائنا</span></a>
+        </div>
+
+        <div class="stats">
+          <div class="stat casc"><i data-lucide="users"></i><b data-count id="statDoctors">0</b><span>طبيب</span></div>
+          <div class="stat casc"><i data-lucide="award"></i><b data-count id="statSpecs">0</b><span>تخصص</span></div>
+          <div class="stat casc"><span class="pulse-dot"></span><b data-count id="statAvail">0</b><span>متاح للحجز الآن</span></div>
+        </div>
+      </div>
+
+      <aside class="triage glass casc" id="triage" aria-labelledby="triageTitle">
+        <div class="triage-head">
+          <span class="chip-icon"><i data-lucide="activity"></i></span>
+          <div>
+            <h2 id="triageTitle">الفرز الذكي</h2>
+            <p>اختر ما تشعر به، وسنقترح عليك التخصص والطبيب الأنسب.</p>
+          </div>
+        </div>
+        <div class="symptoms" id="symptoms"></div>
+        <label class="field" style="margin-top:14px"><span>أو اكتب أعراضك بالتفصيل</span>
+          <textarea id="symText" maxlength="300" rows="2" placeholder="مثال: صداع شديد منذ يومين مع دوخة"></textarea>
+        </label>
+        <div class="rec-actions" style="margin-top:12px">
+          <button type="button" class="btn btn-gold btn-sm" id="symGo"><i data-lucide="activity"></i><span>تحليل الأعراض</span></button>
+          <button type="button" class="btn btn-ghost btn-sm" id="symClear"><i data-lucide="x"></i><span>مسح</span></button>
+        </div>
+        <div class="triage-result" id="triageResult" aria-live="polite">
+          <p class="muted">لم تُحدَّد أعراض بعد.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section" id="specialties">
+      <div class="section-head sr">
+        <h2>التخصصات الطبية</h2>
+        <p>اضغط على أي تخصص لعرض أطبائه فقط.</p>
+      </div>
+      <div class="spec-grid" id="specGrid"><div class="loader"><span class="spinner"></span>جارٍ التحميل</div></div>
+    </section>
+
+    <section class="section" id="doctors">
+      <div class="section-head sr">
+        <h2>أطباؤنا وأوقات الدوام</h2>
+        <p>اطّلع على الخبرات وأيام الدوام، ثم احجز موعدك مباشرة.</p>
+      </div>
+      <div class="toolbar sr">
+        <label class="search">
+          <i data-lucide="search"></i>
+          <input id="docSearch" type="search" placeholder="ابحث باسم الطبيب أو التخصص" autocomplete="off">
+        </label>
+        <button class="btn btn-ghost btn-sm" id="clearFilter" type="button" hidden><i data-lucide="x"></i><span>إلغاء التصفية</span></button>
+      </div>
+      <div class="doc-grid" id="docGrid"><div class="loader"><span class="spinner"></span>جارٍ التحميل</div></div>
+    </section>
+
+    <section class="section" id="dashboard" hidden>
+      <div class="section-head">
+        <h2 id="dashTitle">لوحة التحكم</h2>
+        <p id="dashSub"></p>
+      </div>
+      <div id="dash"></div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span class="brand-mark small"><i data-lucide="heart-pulse"></i></span>
+    <span>العيادة الطبية الذكية - إعداد وإنتاج الطالب علي الحاج</span>
+  </footer>
+
+  <!-- نافذة الدخول مع ستارة الانكشاف الملكية -->
+  <div class="auth" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="curtain curtain-r"></div>
+    <div class="curtain curtain-l"></div>
+
+    <div class="auth-panel glass" id="authPanel">
+      <button class="icon-btn auth-close" id="authClose" type="button" aria-label="إغلاق"><i data-lucide="x"></i></button>
+
+      <div class="seal-view" aria-live="polite">
+        <svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="seal-ring" cx="60" cy="60" r="52"/>
+          <circle class="seal-ring inner" cx="60" cy="60" r="43"/>
+          <path class="seal-check" d="M38 62 L54 78 L83 45"/>
+        </svg>
+        <h2>مرحبًا بك في العيادة الطبية الذكية</h2>
+        <p class="muted" id="sealName"></p>
+      </div>
+
+      <div class="auth-body">
+        <div class="auth-title">
+          <span class="brand-mark"><i data-lucide="shield-check"></i></span>
+          <h2 id="authTitle">أهلًا بك</h2>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" id="tabLogin" type="button" role="tab">تسجيل الدخول</button>
+          <button class="tab" id="tabRegister" type="button" role="tab">حساب جديد</button>
+        </div>
+
+        <form id="loginForm" class="form" novalidate>
+          <label class="field"><span>البريد الإلكتروني</span>
+            <input id="loginEmail" type="email" autocomplete="username" required placeholder="name@example.com" dir="ltr">
+          </label>
+          <label class="field"><span>كلمة المرور</span>
+            <input id="loginPass" type="password" autocomplete="current-password" required placeholder="********" dir="ltr">
+          </label>
+          <p class="form-error" id="loginError" role="alert"></p>
+          <button class="btn btn-gold btn-block" id="loginSubmit" type="submit"><i data-lucide="log-in"></i><span>دخول</span></button>
+
+          <div class="demo">
+            <p class="muted">حسابات تجريبية للعرض (كلمة المرور: Admin@123)</p>
+            <div class="demo-grid">
+              <button type="button" class="chip role-chip" data-role="Patient"><i data-lucide="user"></i>مريض</button>
+              <button type="button" class="chip role-chip" data-role="Doctor"><i data-lucide="stethoscope"></i>طبيب</button>
+              <button type="button" class="chip role-chip" data-role="Receptionist"><i data-lucide="clipboard-list"></i>استقبال</button>
+              <button type="button" class="chip role-chip" data-role="Manager"><i data-lucide="layout-dashboard"></i>مدير</button>
+            </div>
+            <div class="field doctor-select-wrap" id="doctorSelectWrap" hidden>
+              <span>اختر الطبيب</span>
+              <select id="loginDoctorSelect" dir="rtl" aria-label="اختر الطبيب">
+                <option value="">-- اختر الطبيب --</option>
+              </select>
+            </div>
+          </div>
+        </form>
+
+        <form id="registerForm" class="form" hidden novalidate>
+          <div class="grid-2">
+            <label class="field"><span>الاسم الأول</span><input id="regFirst" required autocomplete="given-name"></label>
+            <label class="field"><span>اسم العائلة</span><input id="regLast" required autocomplete="family-name"></label>
+          </div>
+          <label class="field"><span>البريد الإلكتروني</span><input id="regEmail" type="email" required autocomplete="email" dir="ltr"></label>
+          <div class="grid-2">
+            <label class="field"><span>رقم الهاتف</span><input id="regPhone" type="tel" autocomplete="tel" dir="ltr"></label>
+            <label class="field"><span>الجنس</span>
+              <select id="regGender"><option value="Male">ذكر</option><option value="Female">أنثى</option></select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field"><span>كلمة المرور (8 أحرف على الأقل)</span><input id="regPass" type="password" required autocomplete="new-password" dir="ltr"></label>
+            <label class="field"><span>تأكيد كلمة المرور</span><input id="regPass2" type="password" required autocomplete="new-password" dir="ltr"></label>
+          </div>
+          <p class="form-error" id="regError" role="alert"></p>
+          <button class="btn btn-gold btn-block" id="regSubmit" type="submit"><i data-lucide="user-plus"></i><span>إنشاء الحساب</span></button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة عامة -->
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card glass">
+      <button class="icon-btn modal-close" id="modalClose" type="button" aria-label="إغلاق"><i data-lucide="x"></i></button>
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+</body>
+</html>
